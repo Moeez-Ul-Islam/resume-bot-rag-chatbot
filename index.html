@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resume Bot | Moeez Ul Islam</title><meta name="description" content="Browser retrieval chatbot over Moeez Ul Islam's CV. Source-grounded answers, no LLM key in the browser.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#10201d;background:linear-gradient(135deg,#312e81,#0e7490 55%,#14b8a6);min-height:100vh}
+.wrap{max-width:980px;margin:0 auto;padding:28px 18px 48px}.glass{background:rgba(255,255,255,.78);backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.65);border-radius:28px;box-shadow:0 24px 70px rgba(8,47,73,.28)}
+header{padding:34px}h1{font-size:clamp(38px,7vw,72px);line-height:.95;margin:8px 0}h1 span{color:#ea580c}.eyebrow{font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#0f766e;font-size:12px}
+.sub{font-size:18px;line-height:1.55;max-width:760px}.badge{display:inline-block;padding:8px 12px;border-radius:999px;background:#ecfeff;border:1px solid #67e8f9;font-weight:700;font-size:13px;margin:4px 4px 4px 0}
+.chat{margin-top:18px;padding:22px}#log{display:flex;flex-direction:column;gap:14px;min-height:260px}.msg{max-width:88%;padding:14px 16px;border-radius:18px;line-height:1.55;white-space:pre-wrap}.user{align-self:flex-end;background:#0f766e;color:white}.bot{align-self:flex-start;background:white;border:1px solid #d7e8e4}
+.sources{margin-top:10px;font-size:13px;color:#33524c}.sources details{margin-top:8px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;padding:10px}.sources summary{cursor:pointer;font-weight:800;color:#115e59}
+form{display:flex;gap:10px;margin-top:18px}input{flex:1;padding:16px;border-radius:16px;border:1px solid #b8d8d2;font-size:16px}button{border:0;border-radius:16px;padding:0 22px;background:#f97316;color:white;font-weight:800;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.chip{background:white;color:#115e59;border:1px solid #99f6e4;padding:9px 12px;font-size:13px}
+footer{color:white;text-align:center;padding:20px;font-size:14px}footer a{color:white;font-weight:700}@media(max-width:640px){header,.chat{padding:22px}form{flex-direction:column}button{padding:15px}.msg{max-width:100%}}
+</style></head><body><main class="wrap">
+<header class="glass"><div class="eyebrow">Browser Retrieval Demo</div><h1>Resume <span>Bot</span></h1>
+<p class="sub">Ask about Moeez Ul Islam's CV. This public version searches CV chunks in your browser with TF-IDF retrieval and shows the exact source passages. It does not invent answers.</p>
+<span class="badge">No LLM key in browser</span><span class="badge">Source chunks shown</span><span class="badge">Guardrail enabled</span></header>
+<section class="glass chat" aria-label="Resume Bot chat"><div id="log" aria-live="polite"></div>
+<div class="chips" id="chips"></div>
+<form id="form"><input id="q" autocomplete="off" placeholder="Ask about projects, skills, experience or education" aria-label="Question"><button type="submit">Ask</button></form></section>
+<footer>Full LLM version uses LangChain, FAISS, LangGraph and a server-side Groq secret. <a href="https://moeez-ul-islam.github.io/moeez-portfolio/">Portfolio</a></footer></main>
+<script src="retrieval.js"></script><script>
+const log=document.getElementById('log'),form=document.getElementById('form'),q=document.getElementById('q');
+function add(text,cls,sources=[]){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;
+ if(sources.length){const s=document.createElement('div');s.className='sources';s.innerHTML='<strong>Sources</strong>';
+  sources.forEach(x=>{const det=document.createElement('details');const sum=document.createElement('summary');sum.textContent=x.title+' · score '+x.score;const p=document.createElement('p');p.textContent=x.text;det.append(sum,p);s.append(det);});d.append(s);}
+ log.append(d);d.scrollIntoView({behavior:'smooth',block:'end'});}
+function ask(text){if(!text.trim())return;add(text,'user');const r=search(text);setTimeout(()=>add(r.answer,'bot',r.sources),180);}
+add('Hi, I am Resume Bot. Ask me about Moeez’s projects, skills, experience, education or certifications.','bot');
+['What is his final year project?','Which RAG and LLM tools does he know?','Where did he work as an intern?','What was the Credit Risk model score?','What is his expected salary?'].forEach(t=>{const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=t;b.onclick=()=>ask(t);document.getElementById('chips').append(b);});
+form.onsubmit=e=>{e.preventDefault();ask(q.value);q.value='';q.focus();};
+</script></body></html>
