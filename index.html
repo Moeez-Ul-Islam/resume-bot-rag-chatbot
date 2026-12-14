@@ -1,67 +1,221 @@
-<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Resume Bot | Moeez Ul Islam</title><meta name="description" content="Source-grounded RAG chatbot over Moeez Ul Islam's CV. Citations, confidence and guardrail. No LLM key in the browser.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230f766e'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3ER%3C/text%3E%3C/svg%3E">
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Resume Bot | Moeez Ul Islam</title>
+<meta name="description" content="Source grounded RAG chatbot over Moeez Ul Islam CV. Citations, confidence and guardrail. No LLM key in the browser.">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2314b8a6'/%3E%3Cstop offset='1' stop-color='%232563eb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='26' fill='url(%23g)'/%3E%3Ctext x='50' y='67' font-size='54' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'%3ER%3C/text%3E%3C/svg%3E">
 <style>
-:root{--bg1:#312e81;--bg2:#0e7490;--bg3:#14b8a6;--card:rgba(255,255,255,.82);--text:#10201d;--muted:#33524c;--accent:#0f766e;--cta:#f97316;--line:#b8d8d2;--bot:#fff}
-html[data-theme=dark]{--bg1:#020617;--bg2:#083344;--bg3:#134e4a;--card:rgba(15,23,42,.86);--text:#ecfdf5;--muted:#a7f3d0;--accent:#2dd4bf;--line:#1f4d46;--bot:#0f2a26}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);background:linear-gradient(135deg,var(--bg1),var(--bg2) 55%,var(--bg3));min-height:100vh;transition:.3s}
-.wrap{max-width:980px;margin:0 auto;padding:28px 18px 48px}.glass{background:var(--card);backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.35);border-radius:28px;box-shadow:0 24px 70px rgba(8,47,73,.28)}
-header{padding:34px;position:relative}h1{font-size:clamp(38px,7vw,72px);line-height:.95;margin:8px 0}h1 span{color:var(--cta)}.eyebrow{font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-size:12px}
-.sub{font-size:18px;line-height:1.55;max-width:760px}.badge{display:inline-block;padding:8px 12px;border-radius:999px;background:rgba(20,184,166,.12);border:1px solid #67e8f9;font-weight:700;font-size:13px;margin:4px 4px 4px 0}
-.tools{position:absolute;top:22px;right:22px;display:flex;gap:8px}.tools button{padding:10px 14px;font-size:13px}
-.chat{margin-top:18px;padding:22px}#log{display:flex;flex-direction:column;gap:14px;min-height:260px;max-height:62vh;overflow:auto;padding-right:4px}
-.msg{max-width:88%;padding:14px 16px;border-radius:18px;line-height:1.55;white-space:pre-wrap;animation:in .25s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}}
-.user{align-self:flex-end;background:#0f766e;color:white}.bot{align-self:flex-start;background:var(--bot);border:1px solid var(--line)}
-.meta{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}.conf{font-weight:800;text-transform:uppercase;letter-spacing:.06em}
-.sources{margin-top:10px;font-size:13px;color:var(--muted)}.sources details{margin-top:8px;background:rgba(20,184,166,.08);border:1px solid #99f6e4;border-radius:12px;padding:10px}.sources summary{cursor:pointer;font-weight:800;color:var(--accent)}
-.bar{height:6px;background:rgba(20,184,166,.18);border-radius:99px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#14b8a6,#f97316)}
-form{display:flex;gap:10px;margin-top:18px}input{flex:1;padding:16px;border-radius:16px;border:1px solid var(--line);font-size:16px;background:var(--bot);color:var(--text)}
-button{border:0;border-radius:16px;padding:0 22px;background:var(--cta);color:white;font-weight:800;cursor:pointer}button:hover{filter:brightness(1.07)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.chip{background:var(--bot);color:var(--accent);border:1px solid #99f6e4;padding:9px 12px;font-size:13px}
-.copy{background:transparent;color:var(--accent);border:1px solid var(--line);padding:5px 10px;border-radius:99px;font-size:12px}
-.typing{display:inline-flex;gap:5px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:b 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}@keyframes b{50%{transform:translateY(-5px);opacity:.5}}
-footer{color:white;text-align:center;padding:20px;font-size:14px}footer a{color:white;font-weight:700}
-@media(max-width:640px){header,.chat{padding:22px}form{flex-direction:column}form button{padding:15px}.msg{max-width:100%}.tools{position:static;margin-bottom:12px}}
-</style></head><body><main class="wrap">
-<header class="glass"><div class="tools"><button id="theme" type="button">Dark</button><button id="clear" type="button">Clear chat</button></div>
-<div class="eyebrow">RAG Chatbot · Source Grounded</div><h1>Resume <span>Bot</span></h1>
-<p class="sub">Ask about Moeez Ul Islam's CV and live projects. Answers come only from CV chunks, with numbered citations, source scores and a confidence label. Unsupported questions return “This is not in the CV”.</p>
-<span class="badge">Citations [1] [2]</span><span class="badge">HireLens live project included</span><span class="badge">No LLM key in browser</span><span class="badge">Guardrail enabled</span></header>
-<section class="glass chat" aria-label="Resume Bot chat"><div id="log" aria-live="polite"></div>
-<div class="chips" id="chips"></div>
-<form id="form"><input id="q" autocomplete="off" maxlength="300" placeholder="Ask about HireLens, n8n, RAG, deployment, skills or education" aria-label="Question"><button type="submit">Ask</button></form></section>
-<footer>Full LLM version uses LangChain, FAISS, LangGraph and a server-side Groq secret. <a href="https://moeez-ul-islam.github.io/moeez-portfolio/">Portfolio</a> · <a href="https://hrtools-tan.vercel.app">HireLens live</a></footer></main>
-<script src="retrieval.js"></script><script>
+:root{
+  --bg:#eef4f2;--ink:#0b1f1c;--muted:#5b726d;--card:rgba(255,255,255,.72);--card2:rgba(255,255,255,.92);
+  --line:rgba(15,118,110,.16);--accent:#0f766e;--accent2:#2563eb;--warm:#f97316;--shadow:0 24px 70px rgba(8,47,73,.16);
+  --bot:#ffffff;--user:#0f766e;--chip:#ffffff;--focus:rgba(20,184,166,.35)
+}
+html[data-theme=dark]{
+  --bg:#050b12;--ink:#ecfdf5;--muted:#9fc7bd;--card:rgba(10,25,35,.72);--card2:rgba(13,34,45,.92);
+  --line:rgba(94,234,212,.18);--accent:#2dd4bf;--accent2:#60a5fa;--shadow:0 24px 70px rgba(0,0,0,.45);
+  --bot:#0d2630;--user:#0f766e;--chip:#0d2630;--focus:rgba(45,212,191,.35)
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;font-family:Inter,ui-sans-system,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);overflow-x:hidden;transition:background .35s,color .35s}
+body:before,body:after{content:"";position:fixed;inset:auto;pointer-events:none;filter:blur(70px);opacity:.55;z-index:0}
+body:before{width:560px;height:560px;left:-180px;top:-220px;background:#14b8a6;border-radius:50%}
+body:after{width:520px;height:520px;right:-190px;bottom:-230px;background:#2563eb;border-radius:50%}
+.grid-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:72px 72px;mask-image:radial-gradient(circle at 50% 20%,black,transparent 72%);opacity:.5}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:22px 18px 34px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:850;letter-spacing:-.02em}
+.logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;font-size:22px;background:linear-gradient(135deg,#14b8a6,#2563eb);box-shadow:0 14px 34px rgba(20,184,166,.35)}
+.brand small{display:block;color:var(--muted);font-weight:650;letter-spacing:.08em;text-transform:uppercase;font-size:10px;margin-top:2px}
+.tools{display:flex;gap:8px}
+button{font:inherit;border:0;cursor:pointer}
+.tool{padding:10px 14px;border-radius:999px;background:var(--card);color:var(--ink);border:1px solid var(--line);backdrop-filter:blur(16px);font-weight:750;font-size:13px;transition:.2s}
+.tool:hover{transform:translateY(-1px);border-color:var(--accent)}
+.layout{display:grid;grid-template-columns:.92fr 1.08fr;gap:18px;align-items:stretch}
+.glass{background:var(--card);border:1px solid var(--line);border-radius:30px;box-shadow:var(--shadow);backdrop-filter:blur(22px) saturate(1.45)}
+.hero{padding:34px;display:flex;flex-direction:column;justify-content:space-between;min-height:720px;overflow:hidden;position:relative}
+.hero:after{content:"";position:absolute;width:340px;height:340px;border-radius:50%;right:-150px;bottom:-170px;background:radial-gradient(circle,rgba(249,115,22,.35),transparent 68%)}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--accent);font-size:12px;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
+.eyebrow:before{content:"";width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 6px rgba(34,197,94,.14)}
+h1{font-size:clamp(52px,7vw,88px);line-height:.92;letter-spacing:-.065em;margin:20px 0 18px}
+h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:18px;line-height:1.65;color:var(--muted);max-width:560px;margin:0}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.badge{padding:9px 12px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:13px;font-weight:750}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:34px;position:relative;z-index:1}
+.stat{padding:16px;border-radius:20px;background:var(--card2);border:1px solid var(--line)}
+.stat b{display:block;font-size:24px;letter-spacing:-.04em}
+.stat span{color:var(--muted);font-size:12px;font-weight:700;line-height:1.35;display:block;margin-top:4px}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;position:relative;z-index:1}
+.links a{text-decoration:none;color:#fff;background:var(--ink);padding:12px 16px;border-radius:999px;font-weight:800;font-size:14px}
+html[data-theme=dark] .links a{background:#ecfdf5;color:#06231f}
+.links a.secondary{background:transparent;color:var(--accent);border:1px solid var(--line)}
+.chat{padding:18px;display:flex;flex-direction:column;min-height:720px}
+.chat-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 6px 16px;border-bottom:1px solid var(--line)}
+.person{display:flex;align-items:center;gap:12px}
+.avatar{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;color:#fff;font-weight:900;background:linear-gradient(135deg,#0f766e,#2563eb)}
+.person b{display:block}
+.person span{color:var(--muted);font-size:13px}
+.live{color:#16a34a;font-weight:850;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+#log{display:flex;flex-direction:column;gap:14px;flex:1;min-height:360px;max-height:520px;overflow:auto;padding:18px 4px;scrollbar-width:thin}
+.row{display:flex;gap:10px;align-items:flex-end;animation:in .28s ease both}
+.row.user{flex-direction:row-reverse}
+.mini{width:30px;height:30px;flex:0 0 30px;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:900;color:#fff;background:linear-gradient(135deg,#14b8a6,#2563eb)}
+.row.user .mini{background:#f97316}
+.msg{max-width:min(86%,620px);padding:14px 16px;border-radius:20px;line-height:1.62;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:var(--bot);border:1px solid var(--line);border-bottom-left-radius:7px}
+.user-msg{background:var(--user);color:#fff;border-bottom-right-radius:7px}
+@keyframes in{from{opacity:0;transform:translateY(8px) scale(.99)}}
+.meta{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.conf{font-weight:850;text-transform:uppercase;letter-spacing:.07em;color:var(--accent)}
+.sources{margin-top:12px;font-size:13px;color:var(--muted)}
+.sources>strong{color:var(--ink)}
+.sources details{margin-top:8px;background:rgba(20,184,166,.07);border:1px solid var(--line);border-radius:14px;padding:11px 12px}
+.sources summary{cursor:pointer;font-weight:800;color:var(--accent)}
+.sources p{margin:10px 0 0;line-height:1.55}
+.bar{height:6px;background:rgba(20,184,166,.16);border-radius:99px;margin-top:9px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#14b8a6,#2563eb,#f97316)}
+.copy{background:transparent;color:var(--accent);border:1px solid var(--line);padding:6px 10px;border-radius:999px;font-size:12px;font-weight:750}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 2px 14px}
+.chip{background:var(--chip);color:var(--accent);border:1px solid var(--line);padding:9px 12px;border-radius:999px;font-size:13px;font-weight:750;transition:.2s}
+.chip:hover{transform:translateY(-1px);border-color:var(--accent)}
+form{display:flex;gap:10px;padding:10px;background:var(--card2);border:1px solid var(--line);border-radius:22px;position:sticky;bottom:12px;box-shadow:0 18px 44px rgba(8,47,73,.14)}
+input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font-size:16px;padding:10px 8px}
+input::placeholder{color:var(--muted)}
+form:focus-within{box-shadow:0 0 0 4px var(--focus),0 18px 44px rgba(8,47,73,.14)}
+.send{padding:0 22px;border-radius:16px;background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;font-weight:900;transition:.2s}
+.send:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.hint{color:var(--muted);font-size:12px;text-align:center;margin:12px 0 0}
+.typing{display:inline-flex;gap:5px;align-items:center}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:b 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{transform:translateY(-5px);opacity:.45}}
+footer{color:var(--muted);text-align:center;padding:20px 10px 0;font-size:13px;line-height:1.6}
+footer a{color:var(--accent);font-weight:800;text-decoration:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+@media(max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .hero{min-height:auto;padding:28px}
+  .chat{min-height:640px}
+  h1{font-size:clamp(48px,14vw,72px)}
+}
+@media(max-width:560px){
+  .wrap{padding:14px 12px 24px}
+  .nav{align-items:flex-start}
+  .brand small{display:none}
+  .tool{padding:9px 11px}
+  .hero,.chat{border-radius:24px}
+  .hero{padding:24px}
+  .sub{font-size:16px}
+  .stats{grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .stat{padding:12px}.stat b{font-size:19px}.stat span{font-size:11px}
+  .chat{padding:14px;min-height:620px}
+  #log{max-height:52vh;min-height:320px}
+  .msg{max-width:calc(100% - 40px);font-size:15px}
+  form{bottom:8px}
+  .send{padding:0 16px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+<main class="wrap">
+  <nav class="nav" aria-label="Resume Bot">
+    <div class="brand"><div class="logo">R</div><div>Resume Bot<small>Moeez Ul Islam</small></div></div>
+    <div class="tools">
+      <button class="tool" id="theme" type="button" aria-label="Toggle theme">Dark</button>
+      <button class="tool" id="clear" type="button">Clear chat</button>
+    </div>
+  </nav>
+
+  <div class="layout">
+    <header class="glass hero">
+      <div>
+        <div class="eyebrow">RAG Chatbot · Source Grounded</div>
+        <h1>Ask my<br><span>Resume.</span></h1>
+        <p class="sub">Ask about Moeez Ul Islam CV and live projects. Answers come only from CV chunks, with numbered citations, source scores and a confidence label.</p>
+        <div class="badges">
+          <span class="badge">Citations [1] [2]</span>
+          <span class="badge">HireLens live</span>
+          <span class="badge">No LLM key in browser</span>
+          <span class="badge">Guardrail enabled</span>
+        </div>
+      </div>
+      <div>
+        <div class="stats" aria-label="Highlights">
+          <div class="stat"><b>17/17</b><span>retrieval tests passing</span></div>
+          <div class="stat"><b>0.949</b><span>Credit Risk ROC AUC</span></div>
+          <div class="stat"><b>Live</b><span>HireLens production pilot</span></div>
+        </div>
+        <div class="links">
+          <a href="https://hrtools-tan.vercel.app" target="_blank" rel="noopener">HireLens live</a>
+          <a class="secondary" href="https://moeez-ul-islam.github.io/moeez-portfolio/" target="_blank" rel="noopener">Portfolio</a>
+          <a class="secondary" href="https://github.com/Moeez-Ul-Islam" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </div>
+    </header>
+
+    <section class="glass chat" aria-label="Resume Bot chat">
+      <div class="chat-head">
+        <div class="person"><div class="avatar">R</div><div><b>Resume Bot</b><span>CV answers with sources</span></div></div>
+        <div class="live">Online</div>
+      </div>
+      <div id="log" aria-live="polite"></div>
+      <div class="chips" id="chips" aria-label="Suggested questions"></div>
+      <form id="form">
+        <input id="q" autocomplete="off" maxlength="300" placeholder="Ask about HireLens, n8n, RAG or deployment" aria-label="Question">
+        <button class="send" type="submit">Ask</button>
+      </form>
+      <p class="hint">Unsupported questions return “This is not in the CV”.</p>
+    </section>
+  </div>
+  <footer>Full LLM version uses LangChain, FAISS, LangGraph and a server side Groq secret. Public version runs private browser retrieval with no API key.</footer>
+</main>
+<script src="retrieval.js"></script>
+<script>
 const log=document.getElementById('log'),form=document.getElementById('form'),q=document.getElementById('q');
 function add(text,cls,r){
- const d=document.createElement('div');d.className='msg '+cls;
- const body=document.createElement('div');body.textContent=text;d.append(body);
- if(r&&r.sources&&r.sources.length){
-  const s=document.createElement('div');s.className='sources';s.innerHTML='<strong>Sources</strong>';
-  r.sources.forEach(x=>{const det=document.createElement('details');const sum=document.createElement('summary');
-   sum.textContent='['+x.n+'] '+x.title+' · score '+x.score;
-   const bar=document.createElement('div');bar.className='bar';bar.innerHTML='<i style="width:'+Math.min(100,Math.round(x.score*160))+'%"></i>';
-   const p=document.createElement('p');p.textContent=x.text;det.append(sum,bar,p);s.append(det);});
-  d.append(s);
-  const meta=document.createElement('div');meta.className='meta';
-  meta.innerHTML='<span class="conf">Confidence: '+r.confidence+'</span>';
-  const cp=document.createElement('button');cp.className='copy';cp.type='button';cp.textContent='Copy answer';
-  cp.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(text);cp.textContent='Copied';};
-  meta.append(cp);d.append(meta);
- }
- log.append(d);log.scrollTop=log.scrollHeight;return d;
+  const row=document.createElement('div');row.className='row '+(cls==='user'?'user':'bot-row');
+  const mini=document.createElement('div');mini.className='mini';mini.textContent=cls==='user'?'You':'R';mini.setAttribute('aria-hidden','true');
+  const d=document.createElement('div');d.className='msg '+(cls==='user'?'user-msg':'bot');
+  const body=document.createElement('div');body.textContent=text;d.append(body);
+  if(r&&r.sources&&r.sources.length){
+    const s=document.createElement('div');s.className='sources';s.innerHTML='<strong>Sources</strong>';
+    r.sources.forEach(x=>{
+      const det=document.createElement('details');const sum=document.createElement('summary');
+      sum.textContent='['+x.n+'] '+x.title+' · score '+x.score;
+      const bar=document.createElement('div');bar.className='bar';bar.innerHTML='<i style="width:'+Math.min(100,Math.round(x.score*160))+'%"></i>';
+      const p=document.createElement('p');p.textContent=x.text;det.append(sum,bar,p);s.append(det);
+    });
+    d.append(s);
+    const meta=document.createElement('div');meta.className='meta';
+    meta.innerHTML='<span class="conf">Confidence: '+r.confidence+'</span>';
+    const cp=document.createElement('button');cp.className='copy';cp.type='button';cp.textContent='Copy answer';
+    cp.onclick=async()=>{try{await navigator.clipboard.writeText(text);cp.textContent='Copied';}catch(e){cp.textContent='Copy failed';}setTimeout(()=>cp.textContent='Copy answer',1400);};
+    meta.append(cp);d.append(meta);
+  }
+  row.append(mini,d);log.append(row);log.scrollTo({top:log.scrollHeight,behavior:'smooth'});return d;
 }
 function ask(text){
- if(!text.trim())return;add(text,'user');
- const t=add('','bot');t.innerHTML='<span class="typing"><i></i><i></i><i></i></span>';
- setTimeout(()=>{const r=search(text);t.remove();add(r.answer,'bot',r);},420);
+  text=(text||'').trim();if(!text)return;add(text,'user');
+  const t=add('','bot');t.innerHTML='<span class="typing" aria-label="Resume Bot is thinking"><i></i><i></i><i></i></span>';
+  setTimeout(()=>{const r=search(text);t.closest('.row').remove();add(r.answer,'bot',r);},420);
 }
 function welcome(){add('Hi, I am Resume Bot. Ask me about HireLens, the n8n AI Operations workflow, RAG tools, deployment, skills, experience or education. HireLens and the n8n workflow are separate projects.','bot');}
 welcome();
 ['What is HireLens?','Which project uses n8n?','Which RAG and LLM tools does he know?','How does he deploy software?','What was the Credit Risk model score?','What is his expected salary?'].forEach(t=>{
- const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=t;b.onclick=()=>ask(t);document.getElementById('chips').append(b);});
+  const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=t;b.onclick=()=>ask(t);document.getElementById('chips').append(b);
+});
 form.onsubmit=e=>{e.preventDefault();ask(q.value);q.value='';q.focus();};
 document.getElementById('clear').onclick=()=>{log.innerHTML='';welcome();q.focus();};
 const themeBtn=document.getElementById('theme');
-themeBtn.onclick=()=>{const h=document.documentElement;const dark=h.dataset.theme!=='dark';h.dataset.theme=dark?'dark':'light';themeBtn.textContent=dark?'Light':'Dark';};
-</script></body></html>
+function setTheme(theme){document.documentElement.dataset.theme=theme;themeBtn.textContent=theme==='dark'?'Light':'Dark';try{localStorage.setItem('resume-bot-theme',theme);}catch(e){}}
+try{const saved=localStorage.getItem('resume-bot-theme');if(saved)setTheme(saved);else if(matchMedia('(prefers-color-scheme: dark)').matches)setTheme('dark');}catch(e){}
+themeBtn.onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+</script>
+</body>
+</html>
