@@ -19,34 +19,78 @@ const CHUNKS=[
 {id:'contact',title:'Contact',text:'Email moeezulislam5656@gmail.com. LinkedIn linkedin.com/in/moeez-ul-islam-91548a340. GitHub github.com/Moeez-Ul-Islam. Portfolio moeez-ul-islam.github.io/moeez-portfolio.'}
 ];
 const STOP=new Set('a an the is are was were what who whom whose when where why how does do did has have had he his him she her they their it its this that these those of in on at to for from with and or as by be been being can could should would tell me about please'.split(' '));
-const SYN={job:['role','work','experience','engineer'],work:['experience','intern','job'],intern:['experience','izi'],education:['degree','university','bs'],degree:['education','university'],university:['education'],project:['built','system'],projects:['built','system'],skills:['tools','technologies'],tools:['skills','automation'],automation:['n8n','workflow','make','zapier'],rag:['retrieval','embeddings','faiss','chatbot'],chatbot:['rag','resume'],ml:['machine','learning'],ai:['llm','machine'],model:['xgboost','prediction'],contact:['email','linkedin','github'],email:['contact'],languages:['urdu','pahari','english'],certificate:['certification','coursera'],certifications:['certificate','coursera'],fyp:['consilium','final','year'],final:['consilium','viva'],salary:['expected'],experience:['intern','work','izi'],hirelens:['hr','resume','screening','hiring'],hiring:['hirelens','hr'],resume:['hirelens','cv','chatbot'],deploy:['deployment','vercel','docker','ci'],deployment:['vercel','docker','live'],live:['hirelens','vercel','production'],production:['hirelens','live','vercel'],n8n:['workflow','automation','operations'],voice:['vapi','retell','elevenlabs'],german:['languages'],cgpa:['education'],age:['born'],aws:['cloud','learning','deployment'],cloud:['aws','vercel','deployment']};
+const SYN={job:['role','work','experience','engineer'],work:['experience','intern','job'],intern:['experience','izi'],education:['degree','university','bs'],degree:['education','university'],university:['education'],project:['built','system'],projects:['built','system'],skills:['tools','technologies'],tools:['skills','automation'],automation:['n8n','workflow','make','zapier'],rag:['retrieval','embeddings','faiss','chatbot'],chatbot:['rag','resume'],ml:['machine','learning'],ai:['llm','machine'],model:['xgboost','prediction'],contact:['email','linkedin','github'],email:['contact'],languages:['urdu','pahari','english'],certificate:['certification','coursera'],certifications:['certificate','coursera'],fyp:['consilium','final','year'],final:['consilium','viva'],salary:['expected'],experience:['intern','work','izi'],hirelens:['hr','resume','screening','hiring'],hiring:['hirelens','hr'],resume:['hirelens','cv','chatbot'],deploy:['deployment','vercel','docker','ci'],deployment:['vercel','docker','live'],live:['hirelens','vercel','production'],production:['hirelens','live','vercel'],n8n:['workflow','automation','operations'],voice:['vapi','retell','elevenlabs'],german:['languages'],cgpa:['education'],age:['born'],aws:['cloud','learning','deployment'],cloud:['aws','vercel','deployment'],summarize:['summary','profile'],summary:['profile','summarize'],listed:['skills'],mentioned:['projects'],person:['contact','email'],cv:['summary','experience','skills']};
 function tokens(s){return (s.toLowerCase().match(/[a-z0-9+#.]+/g)||[]).filter(t=>t.length>1&&!STOP.has(t));}
 function expand(ts){const out=[...ts];for(const t of ts)for(const s of (SYN[t]||[]))out.push(s);return out;}
-const DOCS=CHUNKS.map(c=>tokens(c.title+' '+c.title+' '+c.text));
-const DF={};DOCS.forEach(d=>new Set(d).forEach(t=>DF[t]=(DF[t]||0)+1));
-const IDF=t=>Math.log(1+CHUNKS.length/(1+(DF[t]||0)))+1;
-function vec(ts){const m=new Map();ts.forEach(t=>m.set(t,(m.get(t)||0)+1));for(const[k,v]of m)m.set(k,(1+Math.log(v))*IDF(k));return m;}
-const DV=DOCS.map(vec);
+function cleanText(text){
+ return String(text||'').replace(/\u0000/g,' ').replace(/\r\n?/g,'\n').replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+}
+function chunkText(text,sourceName){
+ const clean=cleanText(text);
+ if(!clean)return[];
+ const heading=/^(summary|profile|objective|experience|work experience|employment|education|skills|technical skills|projects|certifications|languages|achievements|contact|publications|interests)\b[:\-]?$/i;
+ const blocks=[];
+ let currentTitle='Uploaded CV', current=[];
+ const flush=()=>{const body=current.join('\n').trim();if(body)blocks.push({title:currentTitle,text:body});current=[];};
+ for(const rawLine of clean.split('\n')){
+  const line=rawLine.trim(); if(!line){if(current.length)current.push('');continue;}
+  const isHeading=heading.test(line)||(line.length>=3&&line.length<=64&&line===line.toUpperCase()&&/[A-Z]/.test(line)&&!/[@.]/.test(line));
+  if(isHeading){flush();currentTitle=line.replace(/[:\-]$/,'');}
+  else current.push(line);
+ }
+ flush();
+ const chunks=[]; const max=950, overlap=160;
+ for(const block of blocks){
+  const paragraphs=block.text.split(/\n\s*\n/).map(x=>x.replace(/\n/g,' ').trim()).filter(Boolean);
+  let buf='';
+  const pushBuf=()=>{const body=buf.trim();if(body.length>=20)chunks.push({id:'upload-'+(chunks.length+1),title:block.title==='Uploaded CV'?'Uploaded CV · Part '+(chunks.length+1):block.title,text:body});};
+  for(const para of paragraphs.length?paragraphs:[block.text.replace(/\n/g,' ')]){
+   if((buf+' '+para).trim().length<=max){buf=(buf+' '+para).trim();continue;}
+   if(buf){pushBuf();buf=buf.slice(-overlap)+' ';}
+   if(para.length<=max){buf=(buf+para).trim();continue;}
+   // Long paragraph: sentence-aware windows with overlap.
+   let rest=para;
+   while(rest.length>max){
+    let cut=rest.lastIndexOf('. ',max); if(cut<max*0.55)cut=rest.lastIndexOf(' ',max); if(cut<200)cut=max;
+    buf=(buf+rest.slice(0,cut+1)).trim();pushBuf();
+    rest=rest.slice(Math.max(0,cut+1-overlap)).trim();buf='';
+   }
+   buf=(buf+rest).trim();
+  }
+  if(buf.trim())pushBuf();
+ }
+ // Very short CVs still become one searchable chunk.
+ if(!chunks.length&&clean.length>=10)chunks.push({id:'upload-1',title:sourceName||'Uploaded CV',text:clean.slice(0,2000)});
+ return chunks.slice(0,250);
+}
+function buildIndex(chunks){
+ const docs=chunks.map(c=>tokens(c.title+' '+c.title+' '+c.text));
+ const df={};docs.forEach(d=>new Set(d).forEach(t=>df[t]=(df[t]||0)+1));
+ const idf=t=>Math.log(1+chunks.length/(1+(df[t]||0)))+1;
+ const vec=ts=>{const m=new Map();ts.forEach(t=>m.set(t,(m.get(t)||0)+1));for(const[k,v]of m)m.set(k,(1+Math.log(v))*idf(k));return m;};
+ return{docs,vec,vectors:docs.map(vec)};
+}
+const DEFAULT_INDEX=buildIndex(CHUNKS);
 function cosine(a,b){let dot=0,na=0,nb=0;for(const[k,v]of a){na+=v*v;if(b.has(k))dot+=v*b.get(k);}for(const v of b.values())nb+=v*v;return dot/(Math.sqrt(na*nb)||1);}
-function search(question){
+function search(question,chunks){
+ const corpus=Array.isArray(chunks)&&chunks.length?chunks:CHUNKS;
+ const index=corpus===CHUNKS?DEFAULT_INDEX:buildIndex(corpus);
  const raw=(question||'').toLowerCase(); const q=tokens(question||'');
  if(!q.length)return{answer:'This is not in the CV',sources:[],confidence:'none'};
- const qv=vec(expand(q));
- const ranked=CHUNKS.map((c,i)=>{
-   let score=cosine(qv,DV[i]);
+ const qv=index.vec(expand(q));
+ const ranked=corpus.map((c,i)=>{
+   let score=cosine(qv,index.vectors[i]);
    const title=c.title.toLowerCase(), text=c.text.toLowerCase();
-   // exact phrase and title boosts
    if(raw.length>8 && text.includes(raw.replace(/\?$/,''))) score+=0.25;
-   q.forEach(t=>{ if(title.includes(t)) score+=0.06; });
-   // coverage: how many original query terms appear in chunk
+   q.forEach(t=>{ if(title.includes(t)) score+=(corpus===CHUNKS?0.06:0.14); });
    const hit=q.filter(t=>text.includes(t)||title.includes(t)).length;
    const coverage=q.length?hit/q.length:0;
    return {chunk:c,score:+(score*(0.65+0.35*coverage)).toFixed(4),coverage};
  }).sort((a,b)=>b.score-a.score);
- const top=ranked.filter(r=>r.score>=0.17).slice(0,3);
+ const threshold=corpus===CHUNKS?0.17:0.11;
+ const top=ranked.filter(r=>r.score>=threshold).slice(0,3);
  if(!top.length)return{answer:'This is not in the CV',sources:[],confidence:'none'};
  const sources=top.map((r,i)=>({n:i+1,title:r.chunk.title,text:r.chunk.text,score:+r.score.toFixed(2)}));
- // Compose answer from top source, add second only if close and different
  let answer=top[0].chunk.text+' [1]';
  if(top[1] && top[1].score>=top[0].score*0.82 && top[1].chunk.id!==top[0].chunk.id){
    answer+='\n\n'+top[1].chunk.text+' [2]';
@@ -54,4 +98,4 @@ function search(question){
  const confidence=top[0].score>=0.38?'high':top[0].score>=0.25?'medium':'low';
  return{answer,sources,confidence};
 }
-if(typeof module!=='undefined')module.exports={CHUNKS,search};
+if(typeof module!=='undefined')module.exports={CHUNKS,search,chunkText,cleanText};

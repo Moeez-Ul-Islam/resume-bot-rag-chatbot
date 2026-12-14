@@ -1,4 +1,4 @@
-const {search}=require('./retrieval.js');
+const {search,chunkText}=require('./retrieval.js');
 const cases=[
  ['What is his final year project?','Consilium'],
  ['Which RAG and LLM tools does he know?','LangChain'],
@@ -20,4 +20,27 @@ const cases=[
 ];
 let fail=0;
 for(const[q,exp]of cases){const r=search(q);const ok=r.answer.includes(exp);console.log(ok?'PASS':'FAIL',q,'=>',r.sources[0]?.title||r.answer,r.sources[0]?.score||'');if(!ok)fail++;}
+
+// Uploaded CV: browser chunking + retrieval over the uploaded text only.
+const uploaded=chunkText(`SUMMARY
+Ayesha Khan is a data analyst based in Karachi.
+
+EXPERIENCE
+Ayesha built Power BI dashboards for a retail company and automated weekly Excel reports with Python.
+
+EDUCATION
+BS Statistics from University of Karachi in 2024.
+
+SKILLS
+Python, SQL, Power BI, Excel and data cleaning.`,'Ayesha CV');
+const uploadCases=[
+ ['Where is Ayesha based?','Karachi'],
+ ['What dashboards did she build?','Power BI'],
+ ['What is her education?','University of Karachi'],
+ ['Does she know Kubernetes?','This is not in the CV'],
+ ['What is HireLens?','This is not in the CV']
+];
+console.log('Uploaded chunks:',uploaded.length,uploaded.map(c=>c.title).join(' | '));
+for(const[q,exp]of uploadCases){const r=search(q,uploaded);const ok=r.answer.includes(exp);console.log(ok?'PASS':'FAIL','UPLOAD',q,'=>',r.sources[0]?.title||r.answer,r.sources[0]?.score||'');if(!ok)fail++;}
+if(uploaded.length<3){console.log('FAIL upload chunk count');fail++;}
 process.exit(fail?1:0);

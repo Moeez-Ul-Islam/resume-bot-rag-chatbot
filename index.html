@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Resume Bot | Moeez Ul Islam</title>
-<meta name="description" content="Source grounded RAG chatbot over Moeez Ul Islam CV. Citations, confidence and guardrail. No LLM key in the browser.">
+<meta name="description" content="Source grounded RAG chatbot over Moeez Ul Islam CV, or upload your own CV PDF and ask questions. Parsing stays in your browser. No LLM key, no server upload.">
 <meta name="theme-color" content="#0b1220">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2314b8a6'/%3E%3Cstop offset='1' stop-color='%232563eb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='26' fill='url(%23g)'/%3E%3Ctext x='50' y='67' font-size='54' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'%3ER%3C/text%3E%3C/svg%3E">
 <style>
@@ -88,6 +88,18 @@ input::placeholder{color:var(--muted)}
 form:focus-within{box-shadow:0 0 0 4px var(--focus),0 18px 44px rgba(8,47,73,.14)}
 .send{padding:0 22px;border-radius:16px;background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;font-weight:900;transition:.2s}
 .send:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.upload{margin-top:14px;padding:14px;border:1.5px dashed rgba(15,118,110,.38);border-radius:20px;background:rgba(20,184,166,.07);transition:.2s}
+.upload.drag{border-color:var(--warm);background:rgba(249,115,22,.10);transform:scale(1.005)}
+.upload-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.upload b{font-size:15px}.upload p{margin:5px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+.upload-actions{display:flex;gap:8px;flex-wrap:wrap}
+.upload-btn{padding:11px 16px;border-radius:999px;background:linear-gradient(135deg,#14b8a6,#2563eb);color:#fff;font-weight:900;font-size:13px;box-shadow:0 12px 28px rgba(20,184,166,.28)}
+.upload-btn:disabled{opacity:.55;cursor:wait}
+.remove-btn{padding:11px 14px;border-radius:999px;background:var(--card2);color:var(--accent);border:1px solid var(--line);font-weight:850;font-size:13px}
+.upload-status{display:none;margin-top:11px;padding:10px 12px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.upload-status.show{display:block}.upload-status.error{border-color:rgba(220,38,38,.45);color:#dc2626}
+html[data-theme=dark] .upload-status.error{color:#fca5a5}
+.privacy{display:flex;gap:7px;align-items:flex-start;margin-top:10px;color:var(--muted);font-size:12px;line-height:1.5}
 .hint{color:var(--muted);font-size:12px;text-align:center;margin:12px 0 0}
 .typing{display:inline-flex;gap:5px;align-items:center}
 .typing i{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:b 1s infinite}
@@ -137,17 +149,18 @@ footer a{color:var(--accent);font-weight:800;text-decoration:none}
       <div>
         <div class="eyebrow">RAG Chatbot · Source Grounded</div>
         <h1>Ask my<br><span>Resume.</span></h1>
-        <p class="sub">Ask about Moeez Ul Islam CV and live projects. Answers come only from CV chunks, with numbered citations, source scores and a confidence label.</p>
+        <p class="sub">Ask about Moeez Ul Islam CV and live projects, or upload your own CV and check it here. Answers come only from CV chunks, with numbered citations, source scores and a confidence label.</p>
         <div class="badges">
           <span class="badge">Citations [1] [2]</span>
           <span class="badge">HireLens live</span>
-          <span class="badge">No LLM key in browser</span>
+          <span class="badge">Upload your CV</span>
+          <span class="badge">Private browser parsing</span>
           <span class="badge">Guardrail enabled</span>
         </div>
       </div>
       <div>
         <div class="stats" aria-label="Highlights">
-          <div class="stat"><b>17/17</b><span>retrieval tests passing</span></div>
+          <div class="stat"><b>22/22</b><span>retrieval tests passing</span></div>
           <div class="stat"><b>0.949</b><span>Credit Risk ROC AUC</span></div>
           <div class="stat"><b>Live</b><span>HireLens production pilot</span></div>
         </div>
@@ -161,8 +174,20 @@ footer a{color:var(--accent);font-weight:800;text-decoration:none}
 
     <section class="glass chat" aria-label="Resume Bot chat">
       <div class="chat-head">
-        <div class="person"><div class="avatar">R</div><div><b>Resume Bot</b><span>CV answers with sources</span></div></div>
+        <div class="person"><div class="avatar">R</div><div><b>Resume Bot</b><span id="personSub">Moeez CV answers with sources</span></div></div>
         <div class="live">Online</div>
+      </div>
+      <div class="upload" id="uploadBox">
+        <div class="upload-top">
+          <div><b>Check your own CV</b><p>Upload a PDF or text CV. Then ask questions from that CV only.</p></div>
+          <div class="upload-actions">
+            <button class="upload-btn" id="uploadBtn" type="button">Upload CV</button>
+            <button class="remove-btn" id="removeBtn" type="button" hidden>Use Moeez CV</button>
+          </div>
+        </div>
+        <input id="fileInput" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" hidden>
+        <div class="upload-status" id="uploadStatus" role="status" aria-live="polite"></div>
+        <div class="privacy"><span aria-hidden="true">🔒</span><span>Private by design. Your file is parsed in this browser tab and is never sent to a server or saved. Remove it or refresh the page to clear it. PDF, TXT or MD, up to 10 MB.</span></div>
       </div>
       <div id="log" aria-live="polite"></div>
       <div class="chips" id="chips" aria-label="Suggested questions"></div>
@@ -173,11 +198,12 @@ footer a{color:var(--accent);font-weight:800;text-decoration:none}
       <p class="hint">Unsupported questions return “This is not in the CV”.</p>
     </section>
   </div>
-  <footer>Full LLM version uses LangChain, FAISS, LangGraph and a server side Groq secret. Public version runs private browser retrieval with no API key.</footer>
+  <footer>Uploaded CVs are parsed and searched only in your browser. Nothing is sent to a server or saved. Full LLM version uses LangChain, FAISS, LangGraph and a server side Groq secret.</footer>
 </main>
 <script src="retrieval.js"></script>
 <script>
 const log=document.getElementById('log'),form=document.getElementById('form'),q=document.getElementById('q');
+let activeChunks=null,activeName='Moeez Ul Islam CV';
 function add(text,cls,r){
   const row=document.createElement('div');row.className='row '+(cls==='user'?'user':'bot-row');
   const mini=document.createElement('div');mini.className='mini';mini.textContent=cls==='user'?'You':'R';mini.setAttribute('aria-hidden','true');
@@ -203,15 +229,113 @@ function add(text,cls,r){
 function ask(text){
   text=(text||'').trim();if(!text)return;add(text,'user');
   const t=add('','bot');t.innerHTML='<span class="typing" aria-label="Resume Bot is thinking"><i></i><i></i><i></i></span>';
-  setTimeout(()=>{const r=search(text);t.closest('.row').remove();add(r.answer,'bot',r);},420);
+  setTimeout(()=>{const r=search(text,activeChunks||undefined);t.closest('.row').remove();add(r.answer,'bot',r);},420);
 }
-function welcome(){add('Hi, I am Resume Bot. Ask me about HireLens, the n8n AI Operations workflow, RAG tools, deployment, skills, experience or education. HireLens and the n8n workflow are separate projects.','bot');}
+function welcome(){
+ if(activeChunks)add('Your CV is ready. Ask me about experience, skills, education, projects or contact details in '+activeName+'. Answers will come only from your uploaded CV.','bot');
+ else add('Hi, I am Resume Bot. Ask me about HireLens, the n8n AI Operations workflow, RAG tools, deployment, skills, experience or education. HireLens and the n8n workflow are separate projects. You can also upload your own CV above.','bot');
+}
 welcome();
-['What is HireLens?','Which project uses n8n?','Which RAG and LLM tools does he know?','How does he deploy software?','What was the Credit Risk model score?','What is his expected salary?'].forEach(t=>{
-  const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=t;b.onclick=()=>ask(t);document.getElementById('chips').append(b);
-});
+function renderChips(){
+ const box=document.getElementById('chips');box.innerHTML='';
+ const items=activeChunks
+  ?['Summarize this CV','What experience is in this CV?','What skills are listed?','What is the education?','Which projects are mentioned?','How can I contact this person?']
+  :['What is HireLens?','Which project uses n8n?','Which RAG and LLM tools does he know?','How does he deploy software?','What was the Credit Risk model score?','What is his expected salary?'];
+ items.forEach(t=>{const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=t;b.onclick=()=>ask(t);box.append(b);});
+}
+renderChips();
 form.onsubmit=e=>{e.preventDefault();ask(q.value);q.value='';q.focus();};
 document.getElementById('clear').onclick=()=>{log.innerHTML='';welcome();q.focus();};
+
+// ---- Upload your own CV: browser-only parsing, no server, no storage ----
+const uploadBox=document.getElementById('uploadBox'),uploadBtn=document.getElementById('uploadBtn'),
+removeBtn=document.getElementById('removeBtn'),fileInput=document.getElementById('fileInput'),
+uploadStatus=document.getElementById('uploadStatus'),personSub=document.getElementById('personSub');
+function setStatus(msg,isError){
+ uploadStatus.textContent=msg||'';
+ uploadStatus.className='upload-status'+(msg?' show':'')+(isError?' error':'');
+}
+function loadPdfJs(){
+ if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+ return new Promise((resolve,reject)=>{
+  const sc=document.createElement('script');
+  sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  sc.onload=()=>{
+   try{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}catch(e){}
+   resolve(window.pdfjsLib);
+  };
+  sc.onerror=()=>reject(new Error('PDF reader could not load. Check your internet and try again, or upload a TXT CV.'));
+  document.head.append(sc);
+ });
+}
+async function extractPdfText(file){
+ const pdfjs=await loadPdfJs();
+ const data=await file.arrayBuffer();
+ const pdf=await pdfjs.getDocument({data}).promise;
+ if(pdf.numPages>30)throw new Error('This PDF has '+pdf.numPages+' pages. Please upload a CV with 30 pages or fewer.');
+ const pages=[];
+ for(let n=1;n<=pdf.numPages;n++){
+  setStatus('Reading your CV in this browser… page '+n+' of '+pdf.numPages);
+  const page=await pdf.getPage(n);
+  const content=await page.getTextContent();
+  // Rebuild lines from text item positions so headings and sections survive.
+  const lines=new Map();
+  for(const item of content.items){
+   if(!item.str||!item.str.trim())continue;
+   const y=Math.round((item.transform&&item.transform[5])||0);
+   let key=null;
+   for(const existing of lines.keys()){if(Math.abs(existing-y)<=2){key=existing;break;}}
+   if(key===null){key=y;lines.set(key,[]);}
+   lines.get(key).push({x:(item.transform&&item.transform[4])||0,str:item.str});
+  }
+  const pageText=[...lines.entries()].sort((a,b)=>b[0]-a[0])
+   .map(([,parts])=>parts.sort((a,b)=>a.x-b.x).map(x=>x.str).join(' ').replace(/\s+/g,' ').trim())
+   .filter(Boolean).join('\n');
+  pages.push(pageText);
+ }
+ return pages.join('\n\n');
+}
+async function handleFile(file){
+ if(!file)return;
+ const name=file.name||'Uploaded CV';
+ const lower=name.toLowerCase();
+ const isPdf=file.type==='application/pdf'||lower.endsWith('.pdf');
+ const isText=['text/plain','text/markdown'].includes(file.type)||/\.(txt|md)$/.test(lower);
+ if(!isPdf&&!isText){setStatus('Please upload a PDF, TXT or MD CV file.',true);return;}
+ if(file.size>10*1024*1024){setStatus('This file is larger than 10 MB. Please upload a smaller CV.',true);return;}
+ uploadBtn.disabled=true;uploadBtn.textContent='Reading CV…';
+ try{
+  setStatus('Reading '+name+' in this browser. Nothing is being uploaded to a server.');
+  const text=isPdf?await extractPdfText(file):await file.text();
+  const clean=(text||'').trim();
+  if(clean.length<80)throw new Error('I could not read enough text from this file. If it is a scanned PDF, please upload a text PDF or TXT version. OCR is not included.');
+  const chunks=chunkText(clean,name);
+  if(!chunks.length)throw new Error('No readable CV sections were found in this file.');
+  activeChunks=chunks;activeName=name;
+  removeBtn.hidden=false;
+  personSub.textContent='Answers from your uploaded CV';
+  q.placeholder='Ask about experience, skills, education or projects';
+  setStatus('Ready: '+name+' · '+chunks.length+' searchable sections · private in this tab only. Ask a question below.');
+  log.innerHTML='';welcome();renderChips();q.focus();
+ }catch(err){
+  setStatus((err&&err.message)||'This CV could not be read. Please try another PDF or TXT file.',true);
+ }finally{
+  uploadBtn.disabled=false;uploadBtn.textContent=activeChunks?'Replace CV':'Upload CV';fileInput.value='';
+ }
+}
+uploadBtn.onclick=()=>fileInput.click();
+fileInput.onchange=()=>handleFile(fileInput.files&&fileInput.files[0]);
+removeBtn.onclick=()=>{
+ activeChunks=null;activeName='Moeez Ul Islam CV';removeBtn.hidden=true;
+ personSub.textContent='Moeez CV answers with sources';
+ q.placeholder='Ask about HireLens, n8n, RAG or deployment';
+ uploadBtn.textContent='Upload CV';setStatus('');
+ log.innerHTML='';welcome();renderChips();q.focus();
+};
+['dragenter','dragover'].forEach(ev=>uploadBox.addEventListener(ev,e=>{e.preventDefault();uploadBox.classList.add('drag');}));
+['dragleave','drop'].forEach(ev=>uploadBox.addEventListener(ev,e=>{e.preventDefault();uploadBox.classList.remove('drag');}));
+uploadBox.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];handleFile(f);});
+
 const themeBtn=document.getElementById('theme');
 function setTheme(theme){document.documentElement.dataset.theme=theme;themeBtn.textContent=theme==='dark'?'Light':'Dark';try{localStorage.setItem('resume-bot-theme',theme);}catch(e){}}
 try{const saved=localStorage.getItem('resume-bot-theme');if(saved)setTheme(saved);else if(matchMedia('(prefers-color-scheme: dark)').matches)setTheme('dark');}catch(e){}
