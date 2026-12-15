@@ -9,7 +9,7 @@ Source-grounded chatbot over Moeez Ul Islam's CV and live projects, including Hi
 - Retrieval: TF-IDF cosine with synonym expansion, title boost, exact-phrase boost and query-coverage weighting.
 - Answers: numbered citations [1] [2], source cards with score bars, confidence label, copy answer.
 - Guardrail: unsupported questions return exactly `This is not in the CV`.
-- UI: dark/light theme, typing indicator, clear chat, suggested questions, mobile layout.
+- UI: plain professional layout in system fonts with serif headings, dark/light theme, typing indicator, clear chat, suggested questions, mobile layout. No gradients or glass effects.
 - Upload your own CV: PDF, TXT or MD up to 10 MB, drag and drop supported. PDF text is extracted with PDF.js in the browser, split into section chunks, and searched with the same TF-IDF retrieval, citations and guardrail. Suggested questions switch to the uploaded CV, and “Use Moeez CV” clears it.
 - Privacy: uploaded files are parsed and searched only in the browser tab. They are never sent to a server, saved to storage, or kept after remove/refresh. Scanned PDFs without a text layer need a text PDF or TXT version because OCR is not included.
 - Tests: `node test.js` — 22 cases, including uploaded-CV chunking, retrieval and guardrail.
