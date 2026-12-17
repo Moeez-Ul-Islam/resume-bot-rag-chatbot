@@ -4,12 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Resume Bot | Moeez Ul Islam</title>
-<meta name="description" content="Source grounded RAG chatbot over Moeez Ul Islam CV, or upload your own CV PDF and ask questions. Parsing stays in your browser. No LLM key, no server upload.">
+<meta name="description" content="Source grounded RAG chatbot over Moeez Ul Islam CV, or upload your own CV and ask questions. Uploaded CVs are stored on the server and auto-deleted after 24 hours.">
 <meta name="theme-color" content="#f6f6f4">
-<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
-<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js">
-<link rel="prefetch" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='16' fill='%231f4e79'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle' fill='white' font-family='Georgia,serif'%3ER%3C/text%3E%3C/svg%3E">
 <style>
 :root{--bg:#f6f6f4;--ink:#1d2733;--muted:#5d6b7a;--card:#fff;--card2:#fbfcfd;--line:#d8dee5;--accent:#1f4e79;--accent2:#17615a;--warm:#1f4e79;--shadow:none;--bot:#f1f4f7;--user:#1f4e79;--chip:#fff;--focus:rgba(31,78,121,.28)}
@@ -122,13 +118,13 @@ footer a{color:var(--accent)}
           <span class="badge">Numbered citations</span>
           <span class="badge">Live project links</span>
           <span class="badge">Upload your CV</span>
-          <span class="badge">Files stay in your browser</span>
+          <span class="badge">Uploads auto-deleted in 24 hours</span>
           <span class="badge">No answer without a source</span>
         </div>
       </div>
       <div>
         <div class="stats" aria-label="Highlights">
-          <div class="stat"><b>22/22</b><span>retrieval tests passing</span></div>
+          <div class="stat"><b>28/28</b><span>backend tests passing</span></div>
           <div class="stat"><b>0.949</b><span>Credit Risk ROC AUC</span></div>
           <div class="stat"><b>Live</b><span>HireLens, live pilot</span></div>
         </div>
@@ -155,7 +151,7 @@ footer a{color:var(--accent)}
         </div>
         <input id="fileInput" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" hidden>
         <div class="upload-status" id="uploadStatus" role="status" aria-live="polite"></div>
-        <div class="privacy"><span>Your file is read in this browser tab and is never sent to a server or saved. Remove it or refresh the page to clear it. PDF, TXT or MD, up to 10 MB.</span></div>
+        <div class="privacy"><span>Your CV is sent to the Resume Bot server for searching and is auto-deleted after 24 hours. Use "Use Moeez CV" to delete it sooner. PDF, TXT or MD, up to 4 MB and 5 pages. Please upload a CV only.</span></div>
       </div>
       <div id="log" aria-live="polite"></div>
       <div class="chips" id="chips" aria-label="Suggested questions"></div>
@@ -166,12 +162,14 @@ footer a{color:var(--accent)}
       <p class="hint">If the CV does not cover a question, the bot says so.</p>
     </section>
   </div>
-  <footer>Uploaded CVs are parsed and searched only in your browser. Nothing is sent to a server or saved. Full LLM version uses LangChain, FAISS, LangGraph and a server side Groq secret.</footer>
+  <footer>Backend: FastAPI with hybrid vector and keyword search over PostgreSQL pgvector. Uploaded CVs are stored on the server and auto-deleted after 24 hours. Answers cite the CV section and page they came from.</footer>
 </main>
 <script src="retrieval.js"></script>
 <script>
 const log=document.getElementById('log'),form=document.getElementById('form'),q=document.getElementById('q');
-let activeChunks=null,activeName='Moeez Ul Islam CV';
+const API='https://resume-bot-backend-one.vercel.app';
+const SEEDED_DOC='867b6cf3-5e47-4002-a87f-a8f717c93d47';
+let activeDocId=null,activeName='Moeez Ul Islam CV';
 function add(text,cls,r){
   const row=document.createElement('div');row.className='row '+(cls==='user'?'user':'bot-row');
   const mini=document.createElement('div');mini.className='mini';mini.textContent=cls==='user'?'You':'R';mini.setAttribute('aria-hidden','true');
@@ -181,32 +179,57 @@ function add(text,cls,r){
     const s=document.createElement('div');s.className='sources';s.innerHTML='<strong>Sources</strong>';
     r.sources.forEach(x=>{
       const det=document.createElement('details');const sum=document.createElement('summary');
-      sum.textContent='['+x.n+'] '+x.title+' · score '+x.score;
-      const bar=document.createElement('div');bar.className='bar';bar.innerHTML='<i style="width:'+Math.min(100,Math.round(x.score*160))+'%"></i>';
+      sum.textContent='['+x.n+'] '+x.title+(x.score?' · score '+x.score:'');
+      const bar=document.createElement('div');if(x.score){bar.className='bar';bar.innerHTML='<i style="width:'+Math.min(100,Math.round(x.score*160))+'%"></i>';}
       const p=document.createElement('p');p.textContent=x.text;det.append(sum,bar,p);s.append(det);
     });
     d.append(s);
     const meta=document.createElement('div');meta.className='meta';
-    meta.innerHTML='<span class="conf">Confidence: '+r.confidence+'</span>';
+    meta.innerHTML='<span class="conf">Confidence: '+r.confidence+'</span>'+(r.modeLabel?'<span>'+r.modeLabel+'</span>':'');
     const cp=document.createElement('button');cp.className='copy';cp.type='button';cp.textContent='Copy answer';
     cp.onclick=async()=>{try{await navigator.clipboard.writeText(text);cp.textContent='Copied';}catch(e){cp.textContent='Copy failed';}setTimeout(()=>cp.textContent='Copy answer',1400);};
     meta.append(cp);d.append(meta);
   }
   row.append(mini,d);log.append(row);log.scrollTo({top:log.scrollHeight,behavior:'smooth'});return d;
 }
-function ask(text){
+async function askBackend(text){
+ const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),60000);
+ try{
+  const res=await fetch(API+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({document_id:activeDocId||SEEDED_DOC,question:text}),signal:ctrl.signal});
+  const data=await res.json().catch(()=>null);
+  if(!res.ok||!data)throw new Error((data&&data.error&&data.error.message)||'Backend error');
+  const sources=(data.citations||[]).map((c,i)=>({n:i+1,title:c.section_title+' · page '+c.page_number,score:0,text:c.text}));
+  let answer=data.answer||'';
+  (data.citations||[]).forEach((c,i)=>{answer=answer.split('['+c.chunk_id+']').join('['+(i+1)+']');});
+  const modeLabel=data.mode==='groq'?'AI answer':(data.mode&&data.mode.indexOf('refused')===0?'No source in CV':'Direct CV extract');
+  return {answer,sources,confidence:data.confidence||'low',modeLabel};
+ }finally{clearTimeout(timer);}
+}
+async function ask(text){
   text=(text||'').trim();if(!text)return;add(text,'user');
   const t=add('','bot');t.innerHTML='<span class="typing" aria-label="Resume Bot is thinking"><i></i><i></i><i></i></span>';
-  setTimeout(()=>{const r=search(text,activeChunks||undefined);t.closest('.row').remove();add(r.answer,'bot',r);},420);
+  try{
+   const r=await askBackend(text);
+   t.closest('.row').remove();add(r.answer,'bot',r);
+  }catch(e){
+   t.closest('.row').remove();
+   if(!activeDocId){
+    const r=search(text);r.modeLabel='Offline fallback, backend unreachable';
+    add(r.answer,'bot',r);
+   }else{
+    add('The server could not answer right now. Please try again in a minute. Your uploaded CV is still stored and will auto-delete within 24 hours.','bot');
+   }
+  }
 }
 function welcome(){
- if(activeChunks)add('Your CV is ready. Ask me about experience, skills, education, projects or contact details in '+activeName+'. Answers will come only from your uploaded CV.','bot');
+ if(activeDocId)add('Your CV is ready. Ask me about experience, skills, education, projects or contact details in '+activeName+'. Answers will come only from your uploaded CV.','bot');
  else add('Hello. Ask me about HireLens, the n8n AI Operations workflow, RAG tools, deployment, skills, experience or education. HireLens and the n8n workflow are separate projects. You can also upload your own CV above.','bot');
 }
 welcome();
 function renderChips(){
  const box=document.getElementById('chips');box.innerHTML='';
- const items=activeChunks
+ const items=activeDocId
   ?['Summarize this CV','What experience is in this CV?','What skills are listed?','What is the education?','Which projects are mentioned?','How can I contact this person?']
   :['What is HireLens?','Which project uses n8n?','Which RAG and LLM tools does he know?','How does he deploy software?','What was the Credit Risk model score?','What is his expected salary?'];
  items.forEach(t=>{const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=t;b.onclick=()=>ask(t);box.append(b);});
@@ -215,64 +238,13 @@ renderChips();
 form.onsubmit=e=>{e.preventDefault();ask(q.value);q.value='';q.focus();};
 document.getElementById('clear').onclick=()=>{log.innerHTML='';welcome();q.focus();};
 
-// ---- Upload your own CV: browser-only parsing, no server, no storage ----
+// ---- Upload your own CV: sent to backend, auto-deleted after 24 hours ----
 const uploadBox=document.getElementById('uploadBox'),uploadBtn=document.getElementById('uploadBtn'),
 removeBtn=document.getElementById('removeBtn'),fileInput=document.getElementById('fileInput'),
 uploadStatus=document.getElementById('uploadStatus'),personSub=document.getElementById('personSub');
 function setStatus(msg,isError){
  uploadStatus.textContent=msg||'';
  uploadStatus.className='upload-status'+(msg?' show':'')+(isError?' error':'');
-}
-let pdfJsPromise=null;
-function loadPdfJs(){
- if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
- if(pdfJsPromise)return pdfJsPromise;
- pdfJsPromise=new Promise((resolve,reject)=>{
-  const sc=document.createElement('script');
-  sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-  sc.onload=()=>{
-   try{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';}catch(e){}
-   resolve(window.pdfjsLib);
-  };
-  sc.onerror=()=>{pdfJsPromise=null;reject(new Error('PDF reader could not load. Check your internet and try again, or upload a TXT CV.'));};
-  document.head.append(sc);
- });
- return pdfJsPromise;
-}
-// Warm the PDF reader in the background so the first upload does not wait for it.
-function preloadPdfJs(){loadPdfJs().catch(()=>{});}
-if('requestIdleCallback' in window)requestIdleCallback(preloadPdfJs,{timeout:2500});
-else setTimeout(preloadPdfJs,1200);
-async function extractPdfText(file){
- setStatus('Loading the PDF reader…');
- const [pdfjs,data]=await Promise.all([loadPdfJs(),file.arrayBuffer()]);
- setStatus('Opening your CV in this browser. Nothing is being uploaded to a server.');
- const pdf=await pdfjs.getDocument({data}).promise;
- if(pdf.numPages>30)throw new Error('This PDF has '+pdf.numPages+' pages. Please upload a CV with 30 pages or fewer.');
- let done=0;
- setStatus('Reading your CV… 0 of '+pdf.numPages+' pages done.');
- const pages=await Promise.all(Array.from({length:pdf.numPages},async(_,i)=>{
-  const page=await pdf.getPage(i+1);
-  const content=await page.getTextContent();
-  // Rebuild lines from text item positions so headings and sections survive.
-  const lines=new Map();
-  for(const item of content.items){
-   if(!item.str||!item.str.trim())continue;
-   const y=Math.round((item.transform&&item.transform[5])||0);
-   let key=null;
-   for(const existing of lines.keys()){if(Math.abs(existing-y)<=2){key=existing;break;}}
-   if(key===null){key=y;lines.set(key,[]);}
-   lines.get(key).push({x:(item.transform&&item.transform[4])||0,str:item.str});
-  }
-  const pageText=[...lines.entries()].sort((a,b)=>b[0]-a[0])
-   .map(([,parts])=>parts.sort((a,b)=>a.x-b.x).map(x=>x.str).join(' ').replace(/\s+/g,' ').trim())
-   .filter(Boolean).join('\n');
-  done++;
-  setStatus('Reading your CV… '+done+' of '+pdf.numPages+' pages done.');
-  return pageText;
- }));
- setStatus('Preparing searchable sections from your CV…');
- return pages.join('\n\n');
 }
 async function handleFile(file){
  if(!file)return;
@@ -281,36 +253,45 @@ async function handleFile(file){
  const isPdf=file.type==='application/pdf'||lower.endsWith('.pdf');
  const isText=['text/plain','text/markdown'].includes(file.type)||/\.(txt|md)$/.test(lower);
  if(!isPdf&&!isText){setStatus('Please upload a PDF, TXT or MD CV file.',true);return;}
- if(file.size>10*1024*1024){setStatus('This file is larger than 10 MB. Please upload a smaller CV.',true);return;}
- uploadBtn.disabled=true;uploadBtn.textContent='Reading CV…';
+ if(file.size>4*1024*1024){setStatus('This file is larger than 4 MB. Please upload a smaller CV.',true);return;}
+ uploadBtn.disabled=true;uploadBtn.textContent='Uploading CV…';
  try{
-  setStatus('Reading '+name+' in this browser. Nothing is being uploaded to a server.');
-  const text=isPdf?await extractPdfText(file):await file.text();
-  const clean=(text||'').trim();
-  if(clean.length<80)throw new Error('I could not read enough text from this file. If it is a scanned PDF, please upload a text PDF or TXT version. OCR is not included.');
-  const chunks=chunkText(clean,name);
-  if(!chunks.length)throw new Error('No readable CV sections were found in this file.');
-  activeChunks=chunks;activeName=name;
+  setStatus('Uploading '+name+' to the Resume Bot server. It will auto-delete after 24 hours.');
+  const formData=new FormData();formData.append('file',file);
+  const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),90000);
+  let res;
+  try{res=await fetch(API+'/documents',{method:'POST',body:formData,signal:ctrl.signal});}
+  finally{clearTimeout(timer);}
+  const data=await res.json().catch(()=>null);
+  if(!res.ok||!data||!data.document_id){
+   const code=data&&data.error&&data.error.code;
+   const msg=code==='not_a_cv'?'This does not look like a CV. Please upload a CV with experience, education or skills sections.'
+    :code==='too_many_pages'?'This CV has more than 5 pages. Please upload a CV with 5 pages or fewer.'
+    :(data&&data.error&&data.error.message)||'Upload failed. Please try again.';
+   throw new Error(msg);
+  }
+  activeDocId=data.document_id;activeName=name;
   removeBtn.hidden=false;
   personSub.textContent='Answers from your uploaded CV';
   q.placeholder='Ask about experience, skills, education or projects';
-  setStatus('Ready: '+name+' · '+chunks.length+' searchable sections · private in this tab only. Ask a question below.');
+  setStatus('Ready: '+name+' · '+data.chunk_count+' searchable sections · stored on server, auto-deleted after 24 hours. Ask a question below.');
   log.innerHTML='';welcome();renderChips();q.focus();
  }catch(err){
-  setStatus((err&&err.message)||'This CV could not be read. Please try another PDF or TXT file.',true);
+  setStatus((err&&err.message)||'This CV could not be uploaded. Please try again.',true);
  }finally{
-  uploadBtn.disabled=false;uploadBtn.textContent=activeChunks?'Replace CV':'Upload CV';fileInput.value='';
+  uploadBtn.disabled=false;uploadBtn.textContent=activeDocId?'Replace CV':'Upload CV';fileInput.value='';
  }
 }
 uploadBtn.onclick=()=>fileInput.click();
-['mouseenter','focus','touchstart'].forEach(ev=>uploadBtn.addEventListener(ev,preloadPdfJs,{passive:true}));
 fileInput.onchange=()=>handleFile(fileInput.files&&fileInput.files[0]);
-removeBtn.onclick=()=>{
- activeChunks=null;activeName='Moeez Ul Islam CV';removeBtn.hidden=true;
+removeBtn.onclick=async()=>{
+ const old=activeDocId;
+ activeDocId=null;activeName='Moeez Ul Islam CV';removeBtn.hidden=true;
  personSub.textContent='Moeez CV answers with sources';
  q.placeholder='Ask about HireLens, n8n, RAG or deployment';
  uploadBtn.textContent='Upload CV';setStatus('');
  log.innerHTML='';welcome();renderChips();q.focus();
+ if(old){try{await fetch(API+'/documents/'+old,{method:'DELETE'});}catch(e){}}
 };
 ['dragenter','dragover'].forEach(ev=>uploadBox.addEventListener(ev,e=>{e.preventDefault();uploadBox.classList.add('drag');}));
 ['dragleave','drop'].forEach(ev=>uploadBox.addEventListener(ev,e=>{e.preventDefault();uploadBox.classList.remove('drag');}));
